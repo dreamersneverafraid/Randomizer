@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Seating Randomizer</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d1d1b;--mute:#6b6a64;--line:#dedcd3;--accent:#2f5bea;--accent-ink:#fff;--seat:#eef2ff;--seat-line:#c7d2fe;--empty:#f1f0ea;--hi:#fde68a;--err:#b42318;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16171a;--card:#1f2024;--ink:#eceae4;--mute:#9a988f;--line:#33343a;--accent:#7c9bff;--accent-ink:#0f1226;--seat:#262b45;--seat-line:#3b4580;--empty:#1b1c20;--hi:#5b4a10;--err:#ff9b8f}}
+:root[data-theme="dark"]{--bg:#16171a;--card:#1f2024;--ink:#eceae4;--mute:#9a988f;--line:#33343a;--accent:#7c9bff;--accent-ink:#0f1226;--seat:#262b45;--seat-line:#3b4580;--empty:#1b1c20;--hi:#5b4a10;--err:#ff9b8f}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:24px;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 18px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px}
+@media (max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
+label{display:block;font-weight:600;font-size:13px;margin-bottom:4px}
+textarea,input[type=number],input[type=date]{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit}
+textarea{min-height:190px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.row>div{flex:1;min-width:90px}
+.chk{display:flex;gap:8px;align-items:center;font-weight:400;margin:10px 0 0;font-size:14px}
+.chk input{width:auto}
+.hint{font-size:12.5px;color:var(--mute);margin-top:6px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+button{font:inherit;font-weight:600;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.head h2{margin:0;font-size:18px}
+.stat{color:var(--mute);font-size:13px}
+.board{text-align:center;padding:8px;border:1px dashed var(--line);border-radius:10px;color:var(--mute);font-size:13px;margin-bottom:14px;letter-spacing:.08em;text-transform:uppercase}
+.scroller{overflow-x:auto;padding-bottom:6px}
+.seats{display:grid;gap:8px;min-width:min-content}
+.seat{background:var(--seat);border:1px solid var(--seat-line);border-radius:10px;min-height:62px;padding:6px 8px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;cursor:pointer;min-width:84px}
+.seat .n{font-size:10.5px;color:var(--mute)}
+.seat .name{font-weight:600;font-size:14px;word-break:break-word}
+.seat.empty{background:var(--empty);border-style:dashed;border-color:var(--line);cursor:default}
+.seat.empty .name{color:var(--mute);font-weight:400}
+.seat.hi{background:var(--hi);border-color:var(--hi)}
+.gap{min-width:18px}
+.err{color:var(--err);font-size:13.5px;margin-top:8px}
+details{margin-top:14px}
+summary{cursor:pointer;font-weight:600;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Daily Seating Randomizer</h1>
+  <p class="sub">Paste your class list, set the seat layout, and get a fresh arrangement for every day — nobody repeats yesterday’s seat.</p>
+
+  <div class="grid2">
+    <div class="panel">
+      <label for="names">Students (one per line, or comma-separated)</label>
+      <textarea id="names" placeholder="Aarav&#10;Diya&#10;Kabir&#10;..."></textarea>
+      <div class="hint" id="count">0 students</div>
+      <div class="hint">Sample names are loaded so you can see how it works — replace them with your class. Names like “Sharma, Aarav” work if you put one student per line.</div>
+    </div>
+    <div class="panel">
+      <div class="row" style="margin-top:0">
+        <div><label for="rows">Rows</label><input id="rows" type="number" min="1" max="30" value="5"></div>
+        <div><label for="cols">Seats per row</label><input id="cols" type="number" min="1" max="20" value="6"></div>
+        <div><label for="aisle">Aisle after every</label><input id="aisle" type="number" min="0" max="20" value="0"></div>
+      </div>
+      <div class="hint" id="seatinfo"></div>
+      <div class="row">
+        <div><label for="date">Date</label><input id="date" type="date"></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="norepeat" checked> Don’t give anyone the same seat as the previous day</label>
+      <label class="chk"><input type="checkbox" id="shuffleEmpty" checked> Shuffle empty seats too (so no one is always at the back)</label>
+      <div class="btns">
+        <button class="primary" id="gen">Generate for this date</button>
+        <button id="reshuffle">Reshuffle</button>
+        <button id="today">Today</button>
+      </div>
+      <div class="hint">Same date + same list = same chart every time, so you can reopen it any day. Reshuffle gives a different one.</div>
+      <div class="err" id="err" role="alert"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="head">
+      <h2 id="title">Seating chart</h2>
+      <span class="stat" id="stat"></span>
+    </div>
+    <div class="board">Board / Teacher</div>
+    <div class="scroller"><div class="seats" id="seats"></div></div>
+    <div class="hint">Tap a seat to highlight that student.</div>
+    <div class="btns">
+      <button id="copy">Copy as text</button>
+    </div>
+    <div class="hint" id="dbstat" style="margin-top:10px"></div>
+    <div id="histwrap" hidden style="margin-top:12px"><label>Earlier charts (saved)</label><div class="btns" id="hist" style="margin-top:6px"></div></div>
+    <details id="textbox" hidden><summary>Plain-text chart</summary><textarea id="txt" readonly style="min-height:140px;margin-top:8px"></textarea></details>
+  </div>
+</div>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var SAMPLE="Aarav\nDiya\nKabir\nAnanya\nRohan\nMeera\nArjun\nIsha\nVivaan\nSaanvi\nKrish\nTara\nAditya\nNaina\nReyansh\nMyra\nDev\nKiara\nYash\nRiya\nSamar\nAvni\nNeel\nPari\nIshaan\nZoya\nRudra\nAanya\nVihaan\nSia";
+  var salt=0, KEY="seating-v1";
+
+  function pad(n){return (n<10?"0":"")+n}
+  function iso(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+  function addDays(s,k){var p=s.split("-"),d=new Date(+p[0],+p[1]-1,+p[2]+k);return iso(d)}
+
+  function hash(str){var h=1779033703^str.length;for(var i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}
+    return function(){h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return(h^=h>>>16)>>>0}}
+  function rng(seedStr){var s=hash(seedStr)();return function(){s|=0;s=s+0x6D2B79F5|0;var t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+  // One student per line if the text has line breaks (so "Last, First" survives); otherwise split on commas/semicolons.
+  function parseNames(){
+    var v=$("names").value,raw=(/[\r\n]/.test(v)?v.split(/[\r\n]+/):v.split(/[,;]+/)).map(function(s){return s.trim()}).filter(Boolean);
+    var seen={},out=[];
+    raw.forEach(function(n){var k=n.toLowerCase();if(seen[k]){var i=2;while(seen[(n+" "+i).toLowerCase()])i++;n=n+" "+i;k=n.toLowerCase()}seen[k]=1;out.push(n)});
+    return out;
+  }
+  function shuffle(arr,r){for(var i=arr.length-1;i>0;i--){var j=Math.floor(r()*(i+1));var t=arr[i];arr[i]=arr[j];arr[j]=t}return arr}
+
+  function build(seed,n,total,shufEmpty){
+    var r=rng(seed),slots=[],i;
+    if(shufEmpty){for(i=0;i<total;i++)slots.push(i<n?i:-1);shuffle(slots,r)}
+    else{var idx=[];for(i=0;i<n;i++)idx.push(i);shuffle(idx,r);slots=idx.slice();while(slots.length<total)slots.push(-1)}
+    return slots;
+  }
+  function clashes(a,b){var c=0;for(var i=0;i<a.length;i++)if(a[i]>=0&&a[i]===b[i])c++;return c}
+
+  // ---- database (per-user, private) ----
+  var saved={}; // date -> array of names ("" = empty seat)
+  var col=null, uid=null, dbState="local", classTimer=null;
+  var queue=Promise.resolve();
+  function enqueue(fn){queue=queue.then(fn).catch(function(){setDb("error")});return queue}
+  function setDb(s){
+    dbState=s;
+    var m={db:"Saved to your account — available on any device.",local:"Database not available here; saving in this browser only.",error:"Couldn’t save to the database just now.",loading:"Connecting to database…"};
+    $("dbstat").textContent=m[s]||"";
+  }
+  function fromSaved(date,names,total){
+    var s=saved[date];
+    if(!s||s.length!==total)return null;
+    var map={},i,cnt=0;
+    names.forEach(function(n,k){map[n]=k});
+    var out=[];
+    for(i=0;i<s.length;i++){
+      if(s[i]===""){out.push(-1)}
+      else if(map[s[i]]===undefined){return null}
+      else{out.push(map[s[i]]);cnt++}
+    }
+    return cnt===names.length?out:null;
+  }
+  function prevFor(date,names,total,opts,base,depth){
+    var pd=addDays(date,-1),s=saved[pd];
+    if(s&&s.length===total){
+      var map={};names.forEach(function(n,k){map[n]=k});
+      return s.map(function(n){return n!==""&&map[n]!==undefined?map[n]:-1});
+    }
+    // Not saved: rebuild what yesterday's chart would have been, including its own no-repeat step.
+    return depth>0?arrangement(pd,names,total,opts,base,depth-1,0):build(pd+"#0#0#"+base,names.length,total,opts.shufEmpty);
+  }
+  function classPayload(){return {names:$("names").value,rows:+$("rows").value||1,cols:+$("cols").value||1,aisle:+$("aisle").value||0,nr:$("norepeat").checked,se:$("shuffleEmpty").checked}}
+  function saveClass(){
+    var p=classPayload();
+    try{localStorage.setItem(KEY,JSON.stringify(p))}catch(e){}
+    if(!col)return;
+    clearTimeout(classTimer);
+    classTimer=setTimeout(function(){enqueue(function(){return col.doc("class").set(p).then(function(){setDb("db")})})},800);
+  }
+  function saveChart(date,slots,names){
+    if(!col)return;
+    var seats=slots.map(function(s){return s<0?"":names[s]});
+    enqueue(function(){return col.doc("chart-"+date).set({date:date,seats:seats,savedAt:new Date().toISOString()}).then(function(){setDb("db")})});
+  }
+  function renderHistory(){
+    var dates=Object.keys(saved).sort().reverse().slice(0,14),box=$("hist");
+    box.innerHTML="";
+    $("histwrap").hidden=!dates.length;
+    dates.forEach(function(d){
+      var b=document.createElement("button");b.textContent=d;b.type="button";
+      b.addEventListener("click",function(){$("date").value=d;salt=0;render(false)});
+      box.appendChild(b);
+    });
+  }
+
+  function arrangement(date,names,total,opts,base,depth,sl){
+    var n=names.length;
+    if(base===undefined)base=names.join("|")+"@"+total+(opts.shufEmpty?"e":"f");
+    if(depth===undefined)depth=3;
+    if(sl===undefined)sl=salt;
+    var cur=build(date+"#"+sl+"#0#"+base,n,total,opts.shufEmpty);
+    if(!opts.noRepeat||n<2)return cur;
+    var prev=prevFor(date,names,total,opts,base,depth);
+    var best=cur,bc=clashes(cur,prev);
+    for(var k=1;k<400&&bc>0;k++){
+      var c=build(date+"#"+sl+"#"+k+"#"+base,n,total,opts.shufEmpty),cc=clashes(c,prev);
+      if(cc<bc){best=c;bc=cc}
+    }
+    return best;
+  }
+
+  var lastSlots=null,lastNames=null,lastR=0,lastC=0;
+  function render(save){
+    var err=$("err");err.textContent="";
+    var names=parseNames(),R=Math.max(1,Math.min(30,+$("rows").value||1)),C=Math.max(1,Math.min(20,+$("cols").value||1)),A=Math.max(0,+$("aisle").value||0);
+    var total=R*C;
+    $("count").textContent=names.length+" student"+(names.length===1?"":"s");
+    $("seatinfo").textContent=total+" seats ("+R+" × "+C+")"+(names.length<=total?" · "+(total-names.length)+" empty":"");
+    var date=$("date").value||iso(new Date());
+    if(!names.length){$("seats").innerHTML="";$("stat").textContent="";err.textContent="Add at least one student name.";lastSlots=null;return}
+    if(names.length>total){$("seats").innerHTML="";$("stat").textContent="";err.textContent="You have "+names.length+" students but only "+total+" seats. Increase rows or seats per row.";lastSlots=null;return}
+    var slots=salt===0?fromSaved(date,names,total):null,fromDb=!!slots;
+    if(!slots)slots=arrangement(date,names,total,{noRepeat:$("norepeat").checked,shufEmpty:$("shuffleEmpty").checked});
+    if(save&&!fromDb)saveChart(date,slots,names);
+    lastSlots=slots;lastNames=names;lastR=R;lastC=C;
+    var box=$("seats"),cols=[],c;
+    for(c=0;c<C;c++){cols.push("minmax(84px,1fr)");if(A&&(c+1)%A===0&&c+1<C)cols.push("18px")}
+    box.style.gridTemplateColumns=cols.join(" ");
+    box.innerHTML="";
+    for(var r=0;r<R;r++){
+      for(c=0;c<C;c++){
+        var i=r*C+c,s=slots[i],d=document.createElement("div");
+        d.className="seat"+(s<0?" empty":"");
+        d.innerHTML='<span class="n">Row '+(r+1)+' · Seat '+(c+1)+'</span><span class="name"></span>';
+        d.lastChild.textContent=s<0?"empty":names[s];
+        if(s>=0)(function(el){el.addEventListener("click",function(){el.classList.toggle("hi")})})(d);
+        box.appendChild(d);
+        if(A&&(c+1)%A===0&&c+1<C){var g=document.createElement("div");g.className="gap";box.appendChild(g)}
+      }
+    }
+    var dt=new Date(date+"T00:00:00");
+    $("title").textContent="Seating for "+(isNaN(dt)?date:dt.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"}));
+    $("stat").textContent=names.length+" students · "+total+" seats"+(salt?" · reshuffle #"+salt:"")+(fromDb?" · saved chart":"");
+    $("textbox").hidden=true;
+  }
+
+  function toText(){
+    if(!lastSlots)return "";
+    var lines=[$("title").textContent,""];
+    for(var r=0;r<lastR;r++){var row=[];for(var c=0;c<lastC;c++){var s=lastSlots[r*lastC+c];row.push(s<0?"-":lastNames[s])}lines.push("Row "+(r+1)+": "+row.join(" | "))}
+    return lines.join("\n");
+  }
+
+  // load saved (browser fallback)
+  $("date").value=iso(new Date());
+  var loaded=false;
+  try{var sv=JSON.parse(localStorage.getItem(KEY)||"null");if(sv){$("names").value=sv.names;$("rows").value=sv.rows;$("cols").value=sv.cols;$("aisle").value=sv.aisle;$("norepeat").checked=sv.nr;$("shuffleEmpty").checked=sv.se;loaded=true}}catch(e){}
+  if(!loaded)$("names").value=SAMPLE;
+
+  $("gen").addEventListener("click",function(){salt=0;render(true)});
+  $("reshuffle").addEventListener("click",function(){salt++;render(true)});
+  $("today").addEventListener("click",function(){$("date").value=iso(new Date());salt=0;render(true)});
+  ["names","rows","cols","aisle"].forEach(function(id){$(id).addEventListener("input",function(){salt=0;render(false);saveClass()})});
+  ["norepeat","shuffleEmpty"].forEach(function(id){$(id).addEventListener("change",function(){salt=0;render(false);saveClass()})});
+  $("date").addEventListener("change",function(){salt=0;render(false)});
+  $("copy").addEventListener("click",function(){
+    var t=toText(),box=$("textbox");$("txt").value=t;box.hidden=false;box.open=true;
+    try{navigator.clipboard.writeText(t).then(function(){$("copy").textContent="Copied!";setTimeout(function(){$("copy").textContent="Copy as text"},1500)},function(){})}catch(e){}
+  });
+  render(false);
+
+  // connect database (lights up later; page works without it)
+  setDb("loading");
+  var failTimer=setTimeout(function(){if(dbState==="loading")setDb("local")},10000);
+  (async function(){
+    try{
+      if(!window.claude||!claude.use){setDb("local");return}
+      var db=await claude.use("db"),user=await claude.use("user");
+      if(!db||!user){setDb("local");return}
+      uid=await user.id();
+      if(!uid){setDb("local");return}
+      col=db.collection("data/users/"+uid);
+      var first=true;
+      col.onSnapshot(function(snap){
+        clearTimeout(failTimer);
+        var hadClass=false;
+        saved={};
+        snap.docs.forEach(function(d){
+          var v=d.data()||{};
+          if(d.id==="class"&&typeof v.names==="string"){
+            hadClass=true;
+            if(first){
+              $("names").value=v.names;$("rows").value=v.rows||5;$("cols").value=v.cols||6;$("aisle").value=v.aisle||0;
+              $("norepeat").checked=v.nr!==false;$("shuffleEmpty").checked=v.se!==false;
+            }
+          }else if(d.id.indexOf("chart-")===0&&Array.isArray(v.seats)){saved[d.id.slice(6)]=v.seats}
+        });
+        var wasFirst=first;first=false;
+        setDb("db");
+        if(wasFirst&&!hadClass)saveClass(); // first visit: store this browser’s list in the account
+        render(false);renderHistory();
+      },function(){setDb("local")});
+    }catch(e){setDb("local")}
+  })();
+})();
+</script>
+</body>
+</html>
